@@ -81,3 +81,56 @@ are retained separately; migration does not alter the study identity.
 
 The [methodology](methods.md) describes how these inputs become hedge decisions;
 [validation](validation.md) describes the checks on those calculations.
+
+## Acquisition and file identity
+
+I downloaded [SPX Option Chains](https://www.optionsdx.com/product/spx-option-chain/)
+from OptionsDX. Select End of Day for 2013 through 2023. Extract the monthly
+CSV-formatted text files to `scratch/data/raw/spx_eod_YYYYMM.txt` without
+resaving them. Keep the order receipt, download date and original archives
+privately. Store revised downloads separately. The [input manifest](tables/input_manifest.csv)
+lists byte counts, SHA-256 digests, rows and date ranges. All 132 files
+(5,251,618,045 bytes) matched the frozen study. That check establishes which
+edition I used, not whether a new order delivers identical bytes.
+
+The repository licence covers code. The [public terms](https://www.optionsdx.com/terms/)
+do not establish redistribution rights for these quotes. Keep chains and
+daily extracts private unless your licence expressly permits sharing.
+
+The 33 [fields](https://www.optionsdx.com/option-chain-field-definitions/)
+have the same order in every month. Strip brackets and surrounding whitespace
+from headers. Read QUOTE_UNIXTIME and EXPIRE_UNIX as integer seconds since the
+Unix epoch, QUOTE_DATE and EXPIRE_DATE as ISO dates, QUOTE_READTIME as New York
+wall time and C_SIZE/P_SIZE as text. Other fields are nullable numbers.
+Each row pairs calls and puts at one expiry and strike. Preserve nulls and
+the source row when reshaping. No date/expiry/strike key repeated.
+
+## Independent checks
+
+Of 29,500,482 call and put sides, 4,481 lacked finite bid–ask pairs, 352
+were crossed and 22,326 were locked. July through October 2022 accounted for
+22,320 locked sides. A further 1,900,374 had a zero bid and positive ask.
+These counts precede selection. No date contained multiple index marks.
+
+All quote and expiry epochs correspond to 16:00 New York. For 4,372,310
+rows the UTC interval differed from whole calendar days by an hour.
+Vendor DTE agreed with elapsed days within 0.0051 day. Neither clock
+identifies a series. [Cboe specifications](https://www.cboe.com/tradable-products/sp-500/spx-options/spx-specifications/)
+distinguish standard AM contracts, which generally stop trading on the
+preceding business day and settle from constituent opening trades, from
+PM SPXW contracts that generally trade until the expiry close. Historical
+identification needs dated series records, including the [2017 conversion](https://cdn.cboe.com/resources/regulation/circulars/regulatory/RG17-054.pdf).
+The files lack last trading times and official settlement values.
+
+I compared UNDERLYING_LAST with the [Cboe SPX close](https://cdn.cboe.com/api/global/us_indices/daily_prices/SPX_History.csv)
+using 10,000 × (mark / close − 1). Ten observed dates fell outside the
+reference calendar. Across 2,744 matched sessions the median absolute gap
+was 0.788 bp, the 95th percentile 3.190 bp and the maximum 33.610 bp.
+The four gaps over 10 bp occurred on 29 January 2016, 28 February 2019,
+18 March 2020 and 30 September 2022. A close and a snapshot can differ;
+neither series establishes the cause. The [report](report.md) measures
+sensitivity to omitting exposed cohorts.
+
+On 28 February 2019, substituting the Cboe close for spot changed membership
+of 36 raw rows in the calibration window and 27 in the entry window before
+quality filters. These counts are not changes in executed positions.

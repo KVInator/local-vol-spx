@@ -4,6 +4,10 @@ The historical experiment compares hedge rules under a common set of contract,
 carry and execution conventions. These choices determine the P&L being measured
 and the interpretation available from it.
 
+OptionsDX labels every snapshot 16:00 New York, including 21 observed
+early closes. A consistent file clock cannot establish simultaneous option
+and index observations. The study excludes those early closes.
+
 ## Contract and Observation Conventions
 
 | Item | Treatment |

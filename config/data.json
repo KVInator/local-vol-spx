@@ -1,0 +1,14 @@
+{
+  "provider": "OptionsDX",
+  "product": "SPX Option Chains",
+  "url": "https://www.optionsdx.com/product/spx-option-chain/",
+  "frequency": "End of Day",
+  "first_month": "2013-01",
+  "last_month": "2023-12",
+  "filename": "spx_eod_YYYYMM.txt",
+  "manifest": "docs/tables/input_manifest.csv",
+  "attribution": "original downloader",
+  "fresh_download_compared": false,
+  "series_identity_verified": false,
+  "snapshot_synchronization_verified": false
+}

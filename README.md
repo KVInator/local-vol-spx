@@ -6,6 +6,10 @@ variance; a backward PDE calculates prices and spot Greeks. Black delta,
 smile-based rules and a rolling empirical minimum-variance correction are
 compared on the same observed option contracts.
 
+I used [OptionsDX SPX Option Chains](https://www.optionsdx.com/product/spx-option-chain/)
+at end of day from January 2013 through December 2023. The [data audit](docs/data.md)
+records the monthly checksums and compares the underlying marks with Cboe closes.
+
 The research question is whether fitting today's European option prices leads
 to smaller subsequent hedge errors. Calibration residuals, numerical convergence
 and historical hedge errors are evaluated separately.

@@ -1,5 +1,7 @@
 # Methodology and implementation settings
 
+The underlying mark comes from the OptionsDX chain. Cboe closes enter only the retrospective sensitivity analysis.
+
 The project compares SPX delta-hedging methods using daily option quotes and
 fixed-contract historical trade paths. The main question is whether fitting a
 local-volatility surface improves realized hedge errors relative to Black delta.
