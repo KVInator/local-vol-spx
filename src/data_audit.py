@@ -396,7 +396,27 @@ class HistoricalDataAudit:
         )
         self._previous = (date, starts, file_name) if starts is not None else None
 
-    def run(self, files, output, script_path=None):
+    def compare_closes(self, daily, reference):
+        closes = reference.set_index(pd.to_datetime(reference["DATE"], format="%m/%d/%Y"))["SPX"]
+        closes = closes.loc[closes.index.isin(self.schedule.index)]
+        if not closes.index.is_unique or len(closes) != len(self.schedule):
+            raise ValueError("Expected one Cboe close per reference session.")
+        if not (np.isfinite(closes) & closes.gt(0)).all():
+            raise ValueError("Expected finite positive Cboe closes.")
+        rows = daily.set_index("quote_date").reindex(
+            columns=["raw_rows", "minimum_spot", "maximum_spot", "bad_spot"]
+        )
+        valid = rows.bad_spot.eq(0) & rows.minimum_spot.eq(rows.maximum_spot)
+        gap = 10000 * (rows.minimum_spot.where(valid) / closes - 1)
+        rows["difference_bp"] = gap
+        rows["status"] = np.select(
+            [~rows.index.isin(closes.index), rows.raw_rows.eq(0), ~valid],
+            ["outside_reference", "not_observed_or_file_unavailable", "invalid_or_ambiguous"],
+            default="matched",
+        )
+        return rows[["status", "difference_bp"]].reset_index()
+
+    def run(self, files, output, script_path=None, *, cboe=None):
         output = Path(output)
         output.mkdir(parents=True, exist_ok=True)
 
@@ -429,6 +449,7 @@ class HistoricalDataAudit:
             f = None
             if path:
                 print(f"Auditing {path.name}...", flush=True)
+                info["bytes"] = path.stat().st_size
                 info["sha256"] = sha256(path)
                 try:
                     f = self._read(path, month, info)
@@ -592,6 +613,12 @@ class HistoricalDataAudit:
             .reset_index()
         )
 
+        if cboe is not None:
+            digest = sha256(cboe)
+            tables["differences"] = self.compare_closes(daily_frame, pd.read_csv(cboe))
+            if sha256(cboe) != digest:
+                raise ValueError("Cboe file changed during audit.")
+
         self.schedule.to_csv(output / "reference_schedule.csv")
         for name, table in tables.items():
             table.to_csv(output / f"{name}.csv", index=False)
@@ -657,6 +684,9 @@ class HistoricalDataAudit:
             "models_refitted": False,
             "backtest_performed": False,
         }
+        if cboe is not None:
+            audit["cboe_sha256"] = digest
+            audit["differences_sha256"] = sha256(output / "differences.csv")
         if script_path:
             audit["source_sha256"][str(Path(script_path))] = sha256(script_path)
 

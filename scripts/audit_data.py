@@ -16,13 +16,14 @@ def main():
         type=Path,
         default=Path("scratch/runs/data_audit"),
     )
+    parser.add_argument("--cboe", type=Path, help="Optional Cboe SPX_History.csv")
     args = parser.parse_args()
     files = sorted(args.raw_directory.glob("spx_eod_*.txt"))
     if not files:
         parser.error("No monthly quote files found.")
     tables, audit = HistoricalDataAudit(
         HistoricalAuditSettings(start=args.start, end=args.end)
-    ).run(files, args.output, script_path=__file__)
+    ).run(files, args.output, script_path=__file__, cboe=args.cboe)
     print(tables["year_summary"].to_string(index=False))
     print("Saved audit:", args.output.resolve())
     return int(any(status != "audited" for status in audit["files_by_status"]))

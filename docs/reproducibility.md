@@ -190,3 +190,34 @@ Restore any required cold archives or uncompressed CSVs first, using the
 [storage record](storage_cleanup.md). Preserve current source separately before
 restoring an occupied path. Routine notebook use needs the active study and
 validation folders, not the retired checkout.
+
+## Reconcile the study inputs
+
+Follow the [acquisition instructions](data.md#acquisition-and-file-identity).
+Use a fresh output directory. The Cboe file used here had SHA-256
+`98f203c47d83cca180f77d21400cabd42d8a6512e38f9da279c19cd60feb59b0`.
+Later downloads can append sessions or revise past closes.
+
+```bash
+mkdir -p scratch/reference
+curl -fL https://cdn.cboe.com/api/global/us_indices/daily_prices/SPX_History.csv \
+  -o scratch/reference/SPX_History.csv
+PYTHONPATH=src python scripts/audit_data.py --cboe scratch/reference/SPX_History.csv \
+  --output scratch/runs/input_review
+python - <<'PY'
+import pandas as pd
+expected = pd.read_csv('docs/tables/input_manifest.csv')
+actual = pd.read_csv('scratch/runs/input_review/file_summary.csv')
+pd.testing.assert_series_equal(actual.sha256, expected.sha256)
+gap = pd.read_csv('scratch/runs/input_review/differences.csv')
+print(gap.status.value_counts())
+print(gap.difference_bp.abs().quantile([.5, .95, .99, 1]))
+PY
+```
+
+For the exclusion screen, flag absolute gaps above 10 or 5 bp. Use the
+frozen reference calendar including missing sessions. Drop each entry date
+whose interval from entry through the fifth subsequent session includes
+a flag. In daily_gain_statistics.csv select overall, ah_pde, mid, holding
+5 and rebalancing 1. Compute one minus the sum of strategy_sse divided by
+the sum of black_sse over retained dates. Do not average daily ratios.

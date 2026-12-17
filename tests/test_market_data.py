@@ -812,3 +812,24 @@ class TestHistoricalDataAudit(unittest.TestCase):
         self.assertEqual(tables["daily_summary"].iloc[0]["duplicate_key_rows"], 0)
         self.assertFalse(audit["contract_identity_certified"])
         self.assertFalse(audit["fixings_certified"])
+
+
+class CloseComparisonTests(unittest.TestCase):
+    def test_calendar_gaps_and_ambiguous_marks_are_never_filled(self):
+        from data_audit import HistoricalAuditSettings, HistoricalDataAudit
+
+        audit = HistoricalDataAudit(HistoricalAuditSettings("2023-01-02", "2023-01-05"))
+        dates = pd.date_range("2023-01-02", periods=4)
+        daily = pd.DataFrame(dict(
+            quote_date=dates, raw_rows=[1, 1, 0, 2], bad_spot=[0, 0, 0, 0],
+            minimum_spot=[100, 101, None, 100], maximum_spot=[100, 101, None, 102],
+        ))
+        ref = pd.DataFrame(dict(DATE=dates[1:].strftime("%m/%d/%Y"), SPX=100))
+        result = audit.compare_closes(daily, ref)
+        self.assertEqual(result.status.tolist(), [
+            "outside_reference", "matched", "not_observed_or_file_unavailable",
+            "invalid_or_ambiguous",
+        ])
+        self.assertAlmostEqual(result.difference_bp.dropna().item(), 100)
+        with self.assertRaises(ValueError):
+            audit.compare_closes(daily, ref.iloc[[0, 0, 2]])
