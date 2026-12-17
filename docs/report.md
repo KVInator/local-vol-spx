@@ -56,11 +56,29 @@ each prediction, but does not turn the broader study into an untouched holdout.
 
 # Data, time and financial conventions
 
+I downloaded the [OptionsDX SPX Option Chains](https://www.optionsdx.com/product/spx-option-chain/)
+end-of-day series for January 2013 through December 2023. All 132 monthly
+files match the SHA-256 digests recorded before evaluation. This verifies
+continuity with the study inputs; a fresh vendor download was not compared.
+
 The input comprises 132 monthly files with 14,750,241 raw rows. Call and put
 sides are separated during preparation. These raw rows are neither the selected
 entry count nor independent hedge comparisons. A cash-market reference calendar
 contains 2,768 sessions; 24 lack observations. Twenty-one observed early-close
 dates are excluded under the provisional clock policy.
+
+Across 2,744 overlapping dates, the median absolute difference between
+the OptionsDX index mark and the [Cboe close](https://cdn.cboe.com/api/global/us_indices/daily_prices/SPX_History.csv)
+was 0.79 basis points. Four differences exceeded 10 basis points. The
+16:00 label does not establish when every component was last updated.
+I retained the index mark supplied with each chain.
+
+For five-session daily midpoint hedges, excluding entry cohorts touching
+those four dates left 39,024 of 39,252 paired AH and Black paths. Gain
+moved from −25.58% to −24.65%. A 5 bp cutoff left 35,794 paths and
+gave −35.95%. These exclusions change the mix of market conditions.
+They do not reprice contracts or estimate the effect of replacing spot
+on the common sample.
 
 Preparation checks the Unix and readable timestamps, stated quote date,
 index mark, contract fields, duplicate keys and bid–ask ordering. Invalid or
